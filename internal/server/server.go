@@ -25,6 +25,7 @@ import (
 
 	"trueffel/internal/covers"
 	"trueffel/internal/history"
+	"trueffel/internal/karma"
 	"trueffel/internal/links"
 	"trueffel/internal/llm"
 	"trueffel/internal/ox"
@@ -76,6 +77,11 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /trueffel.user.js", s.userscript)
 	m.HandleFunc("POST /api/fetch", s.fetch)
 	m.HandleFunc("GET /api/sites", s.listSites)
+	m.HandleFunc("GET /api/karma", s.karmaState)
+	m.HandleFunc("POST /api/karma", s.karmaConnect)
+	m.HandleFunc("DELETE /api/karma", s.karmaOff)
+	m.HandleFunc("POST /api/items/{id}/karma/search", s.karmaSearch)
+	m.HandleFunc("POST /api/items/{id}/karma/wish", s.karmaWish)
 	m.HandleFunc("POST /api/sites", s.addSite)
 	m.HandleFunc("POST /api/sites/probe", s.probeSite)
 	m.HandleFunc("DELETE /api/sites/{id}", s.removeSite)
@@ -183,15 +189,15 @@ func (s *Server) dropLink(w http.ResponseWriter, r *http.Request) {
 	reply(w, "ok", s.st.DeleteLink(id(r), r.PathValue("kind")))
 }
 
-var settingKeys = []string{"profile", "lastfm.user", "melody.addr", "mpd.addr", "subsonic.url", "subsonic.user", "model.claude", "model.codex", "model.agy", "model.ollama", "ollama.url", "tools", "sites.off", "sites.daily"}
+var settingKeys = []string{"profile", "lastfm.user", "melody.addr", "mpd.addr", "subsonic.url", "subsonic.user", "model.claude", "model.codex", "model.agy", "model.ollama", "ollama.url", "karma.url", "karma.lossless", "tools", "sites.off", "sites.daily"}
 
 // envOf names the variables used for settings left empty.
-var envOf = map[string]string{"melody.addr": "MELODY_SERVER", "mpd.addr": "MPD_HOST", "subsonic.url": "SUBSONIC_URL", "subsonic.user": "SUBSONIC_USER"}
+var envOf = map[string]string{"melody.addr": "MELODY_SERVER", "mpd.addr": "MPD_HOST", "subsonic.url": "SUBSONIC_URL", "subsonic.user": "SUBSONIC_USER", "karma.url": "KARMA_URL"}
 
 // secretOf gives the variable and the file of a key or password.
 var secretOf = map[string][2]string{
 	"lastfm": {"LASTFM_API_KEY", "lastfm.key"}, "melody": {"MELODY_PASSWORD", "melody.password"},
-	"mpd": {"MPD_PASSWORD", "mpd.password"}, "subsonic": {"SUBSONIC_PASSWORD", "subsonic.password"},
+	"mpd": {"MPD_PASSWORD", "mpd.password"}, "subsonic": {"SUBSONIC_PASSWORD", "subsonic.password"}, "karma": {"KARMA_TOKEN", "karma.token"},
 }
 
 func (s *Server) getSettings(w http.ResponseWriter, r *http.Request) {
@@ -291,6 +297,12 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(k, "model.") && !modelRe.MatchString(v) {
 			reply(w, nil, fmt.Errorf("invalid model name %q", v))
 			return
+		}
+		if k == "karma.url" && v != "" {
+			if err := karma.CheckURL(v); err != nil {
+				reply(w, nil, err)
+				return
+			}
 		}
 		if k == "ollama.url" && v != "" {
 			if err := llm.CheckURL(v); err != nil {

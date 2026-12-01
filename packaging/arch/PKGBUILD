@@ -1,0 +1,53 @@
+# Maintainer: Rasi <rasi@xssn.at>
+#
+# One binary with its web UI built in, served on http://127.0.0.1:8094.
+pkgname=trueffel-git
+pkgver=r0.g0000000
+pkgrel=1
+pkgdesc='Reads music reviews and finds the releases that fit your taste'
+arch=(x86_64 aarch64)
+url='https://github.com/carnager/trueffel'
+license=(GPL-3.0-only)
+depends=(glibc)
+makedepends=('go>=2:1.27' git)
+optdepends=('poppler: import Ox-Fanzine PDFs'
+            'yt-dlp: YouTube links'
+            'ollama: score on this machine'
+            'karma: search and wishlist on Soulseek')
+provides=(trueffel)
+conflicts=(trueffel)
+source=("trueffel::git+$url.git")
+sha256sums=(SKIP)
+
+pkgver() {
+  cd trueffel
+  printf 'r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  cd trueffel
+  export GOPATH="$srcdir/gopath"
+  go mod download
+}
+
+build() {
+  cd trueffel
+  export GOPATH="$srcdir/gopath" CGO_ENABLED=0
+  export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
+  go build -o trueffel ./cmd/trueffel
+}
+
+check() {
+  cd trueffel
+  export GOPATH="$srcdir/gopath" CGO_ENABLED=0
+  go test ./...
+}
+
+package() {
+  cd trueffel
+  install -Dm755 trueffel "$pkgdir/usr/bin/trueffel"
+  install -Dm644 contrib/trueffel.service "$pkgdir/usr/lib/systemd/user/trueffel.service"
+  sed -i 's|^ExecStart=.*|ExecStart=/usr/bin/trueffel serve|' "$pkgdir/usr/lib/systemd/user/trueffel.service"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

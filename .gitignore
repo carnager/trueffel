@@ -7,3 +7,5 @@
 *.key
 *.password
 .env
+*.pkg.tar.zst*
+/packaging/arch/*/

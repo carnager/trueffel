@@ -32,8 +32,40 @@ const in_ = {
 };
 const bySource = (a, b) => a.startsWith('Picks') - b.startsWith('Picks') || b.localeCompare(a, 'en', { numeric: true });
 
+// Karma searches and keeps wishes; choosing and downloading is done there.
+const karma = { on: false, url: '', error: '', wishes: new Set() };
+async function loadKarma() {
+  const k = await api('GET', 'api/karma');
+  Object.assign(karma, k, { wishes: new Set(k.wishes) });
+  $('karmaKeys').hidden = !karma.on;
+}
+function toast(t) {
+  last = null;
+  $('undo').hidden = true;
+  $('toast').firstChild.textContent = t;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000);
+}
+const karmaSearch = run(async i => {
+  // opened at once, later the browser would block it
+  const tab = open('about:blank');
+  try {
+    const { url } = await api('POST', `api/items/${i.id}/karma/search`);
+    if (!tab) { location.href = url; return; }
+    tab.opener = null;
+    tab.location.replace(url);
+  } catch (e) { tab?.close(); throw e; }
+});
+const karmaWish = run(async i => {
+  const { query } = await api('POST', `api/items/${i.id}/karma/wish`);
+  karma.wishes.add(query);
+  draw(true);
+  toast(`${i.name}: on Karma's wishlist`);
+});
+
 async function load() {
-  items = await api('GET', 'api/items');
+  [items] = await Promise.all([api('GET', 'api/items'), loadKarma()]);
   const sources = [...new Set(items.map(i => i.source))].sort(bySource);
   const withText = new Set(items.filter(i => i.hasText).map(i => i.source));
   for (const [id, keep] of [['source', () => true], ['scoreSource', s => withText.has(s)]]) {
@@ -185,6 +217,15 @@ function row(i, n) {
     ls.append(anchor(l[0], name + (kind !== 'review' && l[1] && l[1] !== 'album' ? ' ' + l[1] : '')));
   }
   if (!i.links.youtube) ls.append(anchor('https://www.youtube.com/results?search_query=' + encodeURIComponent(i.name + ' ' + i.album), 'search YouTube'));
+  if (karma.on) {
+    const b = el('button', 'act', 'Karma'), wished = karma.wishes.has(i.query), a = el('button', 'act', wished ? 'on wishlist' : 'wish');
+    b.title = 'Search in Karma (key: s)';
+    b.onclick = ev => { ev.stopPropagation(); cur = n; mark(); karmaSearch(i); };
+    a.title = 'Karma keeps searching for it (key: a)';
+    a.disabled = wished;
+    a.onclick = ev => { ev.stopPropagation(); cur = n; karmaWish(i); };
+    ls.append(b, a);
+  }
   if (i.hasText) {
     const b = el('button', '', openText.has(i.id) ? 'hide review' : i.open ? (i.source.startsWith('Visions') ? 'read opening' : 'read (cut off)') : 'read');
     b.setAttribute('aria-expanded', openText.has(i.id));
@@ -266,6 +307,8 @@ document.addEventListener('keydown', ev => {
     mark(true);
   } else if (i && Object.hasOwn(rate, ev.key)) setRating(i, rate[ev.key]);
   else if (ev.key === 'z') undo();
+  else if (i && karma.on && ev.key === 's') karmaSearch(i);
+  else if (i && karma.on && ev.key === 'a') { if (!karma.wishes.has(i.query)) karmaWish(i); }
   else if (ev.key === 'w') setLayout(!wall);
   else if (i && ev.key === 'o') (document.querySelector('.row.cur .links a') || wall && firstLink(i))?.click();
   else if (wall && ev.key === 'Enter') { wallOpen = !wallOpen; draw(true); } else if (i && ev.key === 'Enter' && i.hasText) toggleText(i);
@@ -307,6 +350,7 @@ async function loadConf() {
   [conf, counts, sites, taste] = await Promise.all(['settings', 'score', 'sites', 'taste'].map(x => api('GET', 'api/' + x)));
   drawTaste();
   drawSources();
+  drawKarma();
   if (!dirty()) $('profile').value = base = conf.settings.profile;
   markDirty();
   drawModels();
@@ -544,6 +588,52 @@ function drawSources() {
     return box;
   }));
 }
+let karmaOpen = false;
+function drawKarma() {
+  const box = el('div', 'source'), top = el('div', 'top'), acts = el('div', 'line'), from = conf.secrets.karma;
+  const flip = async m => { await api(m, 'api/karma'); await loadKarma(); drawKarma(); draw(true); };
+  if (!karma.on) {
+    const b = el('button', '', 'Connect');
+    b.onclick = run(() => flip('POST'));
+    acts.append(b);
+  }
+  const e = el('button', '', karmaOpen ? 'Close' : 'Edit');
+  e.setAttribute('aria-expanded', karmaOpen);
+  e.onclick = () => { karmaOpen = !karmaOpen; drawKarma(); };
+  acts.append(e);
+  top.append(el('span', 'what' + (karma.on ? '' : ' off'), 'Karma'), el('span', 'note' + (karma.error ? ' warn' : ''), karma.error || (karma.on ? 'connected' : 'not connected')), acts);
+  box.append(top);
+  if (karmaOpen) {
+    const form = el('div', 'setup');
+    const pair = (label, t, ...more) => { const l = el('label', 'pair'); l.append(el('span', '', label), t, ...more); form.append(l); };
+    pair('Address', input('karma.url', karma.url));
+    const p = el('input'), rm = [];
+    p.type = 'password'; p.autocomplete = 'off';
+    p.disabled = from.startsWith('$');
+    p.placeholder = p.disabled ? 'from ' + from.slice(1) : from ? 'saved' : 'asks karmad on this machine';
+    p.title = 'karmad token prints it';
+    p.onchange = run(async () => { if (p.value) { await api('PUT', 'api/secret/karma', { value: p.value }); p.value = ''; await loadConf(); } });
+    if (conf.ownSecret.karma) {
+      const b = el('button', '', 'remove');
+      b.onclick = run(async () => { await api('DELETE', 'api/secret/karma'); await loadConf(); });
+      rm.push(b);
+    }
+    pair('Token', p, ...rm);
+    const lab = el('label', 'line'), c = el('input');
+    c.type = 'checkbox'; c.checked = conf.settings['karma.lossless'] === 'on';
+    c.onchange = run(async () => { await save({ 'karma.lossless': c.checked ? 'on' : '' }); });
+    lab.append(c, 'wish for lossless files only');
+    form.append(lab);
+    if (karma.on) {
+      const l = el('div', 'line'), b = el('button', '', 'Disconnect');
+      b.onclick = run(() => flip('DELETE'));
+      l.append(b);
+      form.append(l);
+    }
+    box.append(form);
+  }
+  $('karma').replaceChildren(box);
+}
 const dirty = () => base !== null && $('profile').value !== base;
 function markDirty() { $('profileBar').hidden = !dirty(); }
 $('profile').oninput = markDirty;
@@ -592,7 +682,7 @@ function drawModels() {
       t.setAttribute('aria-label', 'Ollama address');
       t.onchange = async () => { await save1(); await run(loadConf)(); };
       l.append(t);
-      box.append(el('div', 'hint', 'Reviews and taste stay on the Ollama server. Small models judge less well, so its scores count only where no other tool has scored.'));
+      box.append(el('div', 'hint', 'Reviews and taste stay on the Ollama server.'));
     }
     return f;
   }));

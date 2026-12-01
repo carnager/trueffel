@@ -16,6 +16,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"trueffel/internal/history"
+	"trueffel/internal/karma"
 	"trueffel/internal/links"
 	"trueffel/internal/ox"
 	"trueffel/internal/page"
@@ -544,6 +545,7 @@ type Item struct {
 	Scores   map[string]int       `json:"scores"`
 	Ranks    map[string]int       `json:"ranks"` // 1 = best of its group and backend
 	Links    map[string][2]string `json:"links"`
+	Query    string               `json:"query"` // as Karma searches it, lower case
 	Plays    int                  `json:"plays"`
 	Owned    int                  `json:"owned"` // albums of the artist in the collection
 	Owns     bool                 `json:"owns"`  // this release
@@ -608,8 +610,6 @@ func (s *Store) Items() ([]*Item, error) {
 	sum, cnt := map[int64]float64{}, map[int64]int{}
 	for k, g := range groups {
 		_, b, _ := strings.Cut(k, "\x00")
-		// a local model counts where nothing better has scored
-		weak := b == "ollama"
 		sort.SliceStable(g, func(i, j int) bool { return g[i].v > g[j].v })
 		for i := 0; i < len(g); {
 			j := i
@@ -618,9 +618,6 @@ func (s *Store) Items() ([]*Item, error) {
 			}
 			for k := i; k < j; k++ {
 				g[k].it.Ranks[b] = i + 1
-				if weak && len(g[k].it.Scores) > 1 {
-					continue
-				}
 				sum[g[k].it.ID] += 1 - float64(i)/float64(len(g))
 				cnt[g[k].it.ID]++
 			}
@@ -662,6 +659,7 @@ func (s *Store) Items() ([]*Item, error) {
 	}
 	for _, i := range all {
 		i.Name = spell(i.Artist)
+		i.Query = strings.ToLower(karma.Query(i.Artist, i.Album))
 		// picks begin with the plays of the artist
 		if m := playsRe.FindStringSubmatch(i.Blurb); m != nil {
 			i.Plays, _ = strconv.Atoi(m[1])

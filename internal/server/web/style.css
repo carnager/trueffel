@@ -173,3 +173,5 @@ textarea { field-sizing: content; min-height: 4.6rem; max-height: 16rem; resize:
 #siteList .own { display: flex; justify-content: space-between; }
 #siteList .own button { padding: 0 .3rem; }
 #errClose, #stop { white-space: nowrap; flex: none; }
+.links .act { color: var(--accent); margin-right: .9rem; }
+.links .act:disabled { color: var(--muted); }

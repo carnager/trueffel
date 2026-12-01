@@ -58,13 +58,13 @@ func TestStore(t *testing.T) {
 	if by["Ox 1MIÐ"].Fit <= by["Ox 1Curt"].Fit || by["Ox 1MIÐ"].Blurb != "good" {
 		t.Errorf("ranking wrong: %+v", by["Ox 1MIÐ"])
 	}
-	// Ollama does not outvote another tool
+	// all tools count the same: Curt is last with claude, first with Ollama
 	before1 := by["Ox 1Curt"].Fit
 	if _, err := st.ImportScores("ollama", revs[:2], []score.Score{{Score: 100}, {Score: 0}}); err != nil {
 		t.Fatal(err)
 	}
-	if by = get(); by["Ox 1Curt"].Fit != before1 || by["Ox 1Curt"].Ranks["ollama"] != 1 {
-		t.Errorf("ollama changed the fit: %+v", by["Ox 1Curt"])
+	if by = get(); by["Ox 1Curt"].Fit <= before1 || by["Ox 1Curt"].Fit != by["Ox 1MIÐ"].Fit || by["Ox 1Curt"].Ranks["ollama"] != 1 {
+		t.Errorf("ollama does not count the same: %+v", by["Ox 1Curt"])
 	}
 	if err := st.Rate(by["Ox 1MIÐ"].ID, "love"); err != nil {
 		t.Fatal(err)

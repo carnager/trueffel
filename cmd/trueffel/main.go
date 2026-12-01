@@ -31,6 +31,10 @@ const usage = `usage:
 
 func main() {
 	log.SetFlags(0)
+	// the scoring tools install themselves there, a service may not look there
+	if home, err := os.UserHomeDir(); err == nil {
+		os.Setenv("PATH", os.Getenv("PATH")+":"+filepath.Join(home, ".local", "bin"))
+	}
 	db := flag.String("db", env("TRUEFFEL_DB", defaultDB()), "database")
 	flag.Usage = func() { fmt.Fprintln(os.Stderr, usage) }
 	flag.Parse()

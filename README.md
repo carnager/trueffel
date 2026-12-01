@@ -29,16 +29,23 @@ single Go binary with a SQLite database.
 
 ## Install
 
-Needs Go 1.27 or newer to build, and one of the scoring tools, logged in, or Ollama.
-`pdftohtml` (poppler) is used for Ox PDFs, `yt-dlp` for YouTube links.
+On Arch, with the [mooned](https://repo.mooned.de) repository set up:
+
+    sudo pacman -Syu trueffel-git
+    systemctl --user enable --now trueffel
+
+The UI is at http://127.0.0.1:8094. There is no login, so only loopback addresses are
+allowed. One of the scoring tools, logged in, or Ollama is needed. `pdftohtml` (poppler)
+is used for Ox PDFs, `yt-dlp` for YouTube links.
+
+### From source
+
+Needs Go 1.27 or newer.
 
     git clone https://github.com/carnager/trueffel
     cd trueffel
     go build -o trueffel ./cmd/trueffel
     ./trueffel serve
-
-The UI is at http://127.0.0.1:8094. There is no login, so only loopback addresses are
-allowed.
 
 To start it at login, install the binary as `~/.local/bin/trueffel` and
 [`contrib/trueffel.service`](contrib/trueffel.service) in `~/.config/systemd/user`, then
@@ -101,12 +108,17 @@ All are only read. Last.fm gives data to keys of Pro accounts only. Without one,
 userscript linked in Settings sends each page of your library that you open in your
 browser.
 
+## Karma
+
+With a [Karma](https://github.com/carnager/karma) daemon (Soulseek) connected under Settings, each release has a search link
+(`s`) and a wish button (`a`). Results and downloads are handled in Karma. If karmad runs
+on the same machine its token is read with `karmad token`.
+
 ## Scoring
 
 Each review is scored together with your plays and owned albums of its artist and of the
 bands it names. The order is the mean rank over the tools that scored a source, because
-they use the score range differently. Ollama's scores count only where no other tool has
-scored.
+they use the score range differently. All tools count the same.
 
 Review texts and your taste go to the provider of the chosen tool. With Ollama they stay
 on its server. Reviews are untrusted text: claude runs without tools, codex and agy in
@@ -124,8 +136,8 @@ only by you, and never shown again. Variables replace empty settings:
 |---|---|
 | `TRUEFFEL_ADDR` | listen address, default `127.0.0.1:8094` |
 | `TRUEFFEL_DB` | database, default `~/.local/share/trueffel/trueffel.db` |
-| `MELODY_SERVER`, `MPD_HOST`, `SUBSONIC_URL`, `SUBSONIC_USER` | addresses |
-| `LASTFM_API_KEY`, `MELODY_PASSWORD`, `MPD_PASSWORD`, `SUBSONIC_PASSWORD` | secrets, also as `…_FILE` |
+| `MELODY_SERVER`, `MPD_HOST`, `SUBSONIC_URL`, `SUBSONIC_USER`, `KARMA_URL` | addresses |
+| `LASTFM_API_KEY`, `MELODY_PASSWORD`, `MPD_PASSWORD`, `SUBSONIC_PASSWORD`, `KARMA_TOKEN` | secrets, also as `…_FILE` |
 
 The service reads them from `~/.config/trueffel/env`.
 
