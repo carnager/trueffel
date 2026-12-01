@@ -1,0 +1,8 @@
+{
+ "name": "Distorted Sound",
+ "feed": "https://distortedsoundmag.com/category/album-reviews/feed/",
+ "titles": [
+  "ALBUM REVIEW: {album} – {artist}",
+  "EP REVIEW: {album} – {artist}"
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "name": "Beats Per Minute",
+ "feed": "https://beatsperminute.com/category/reviews/album-reviews/feed/",
+ "titles": [
+  "Album Review: {artist} – {album}"
+ ]
+}

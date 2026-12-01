@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>trüffel</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="glow" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <span class="wordmark"><img src="icon.svg" alt="" width="26" height="26">trüffel</span>
+    <nav id="tabs" aria-label="Views"><a class="pill" href="#releases">Releases</a><a class="pill" href="#update">Update</a><a class="pill" href="#settings">Settings</a></nav>
+  </header>
+  <div id="jobbar" hidden>
+    <div class="jobline"><span class="note" id="job" role="status"></span><button id="stop"></button></div>
+    <progress id="progress" aria-label="Progress"></progress>
+  </div>
+  <p class="err" id="error" role="alert" hidden><span></span><button id="errClose">dismiss</button></p>
+
+  <main id="view-releases" hidden>
+    <div class="controls">
+      <div class="pills" id="filter" role="group" aria-label="Filter">
+        <button class="pill" data-f="new">Best fits <i></i></button>
+        <button class="pill" data-f="all">All <i></i></button>
+        <button class="pill" data-f="love">Loved <i></i></button>
+        <button class="pill" data-f="rated">Rated <i></i></button>
+        <button class="pill" data-f="owned">Owned <i></i></button>
+      </div>
+      <div class="selects">
+        <select id="source" aria-label="Source"></select>
+        <select id="sort" aria-label="Order"><option value="fit">by fit</option><option value="source">by source</option><option value="artist">by artist</option></select>
+        <input type="search" id="q" placeholder="Search" aria-label="Search artist, album and text" title="Key: /">
+        <button id="layout" aria-label="Switch between list and covers"></button>
+        <button id="rescore" title="Score this source again">rescore</button>
+      </div>
+    </div>
+    <div id="rows"></div>
+    <p class="hint keys">Keys: <kbd>j</kbd> <kbd>k</kbd> move, <kbd>l</kbd> love, <kbd>m</kbd> meh, <kbd>n</kbd> no, <kbd>h</kbd> heard, <kbd>u</kbd> clear rating, <kbd>z</kbd> undo, <kbd>o</kbd> open first link, <kbd>Enter</kbd> review, <kbd>w</kbd> covers, <kbd>/</kbd> search.</p>
+  </main>
+
+  <main id="view-update" hidden>
+    <section>
+      <h2>Get reviews</h2>
+      <div class="field"><span class="what">Review sites</span><div>
+        <div class="line"><button id="doRead" class="main">Read now</button><span class="note" id="readNote"></span></div>
+        <div id="siteList"></div>
+        <form class="line" id="probe"><input type="text" id="siteUrl" size="30" placeholder="Add a site: web address" aria-label="Web address of a review site" spellcheck="false"><button>Check</button><span class="note" id="probeNote"></span></form>
+        <div id="preview" hidden></div>
+        <label class="line"><input type="checkbox" id="daily"> Read once a day while trüffel runs</label>
+      </div></div>
+      <div class="field"><span class="what">Ox-Fanzine PDF</span><div class="line"><label class="button">Choose PDF<input type="file" id="pdf" accept="application/pdf,.pdf"></label><span id="pdfPick" hidden><span class="note" id="pdfName"></span> <label>issue <input type="text" id="issue" size="4" inputmode="numeric"></label> <button id="doImport" class="main">Import</button></span></div></div>
+    </section>
+    <section>
+      <h2>Score</h2>
+      <p class="hint">The tools read the reviews and rate how well each release fits your taste. Review texts and your taste are sent to their providers; Ollama keeps them local.</p>
+      <div class="field"><span class="what">Reviews</span><div class="line"><select id="mode" aria-label="Which reviews"><option value="missing">new ones</option><option value="outdated">new ones, and those scored before your taste changed</option><option value="all">all again</option></select><span class="from">from</span><select id="scoreSource" aria-label="Source to score"></select></div></div>
+      <div class="field"><span class="what">Tools</span><div id="tools"></div></div>
+      <div class="field"><span class="what"></span><div class="line"><button id="doScore" class="main">Score</button><span class="note">You can stop at any time; finished reviews are kept.</span></div></div>
+    </section>
+    <section id="linkSection">
+      <h2>Links</h2>
+      <div class="field"><span class="what">Bandcamp, YouTube</span><div class="line"><button id="doLinks"></button></div></div>
+    </section>
+  </main>
+
+  <main id="view-settings" hidden>
+    <section>
+      <h2>Your taste</h2>
+      <div id="taste"></div>
+      <label class="notes"><span class="what">Notes</span> <span class="note">what the play counts do not show, in your own words</span>
+        <textarea id="profile" rows="3" placeholder="For example: loves 90s grunge and female-fronted art rock, no power metal."></textarea></label>
+      <div class="line" id="profileBar" hidden><button id="saveProfile" class="main">Save notes</button><button id="resetProfile">Discard</button><span class="note">Scores count as outdated after a change.</span></div>
+    </section>
+    <section>
+      <h2>Music sources</h2>
+      <p class="hint">Where trüffel learns what you play and own.</p>
+      <div id="sources"></div>
+    </section>
+    <section>
+      <h2>Scoring tools</h2>
+      <div id="models"></div>
+    </section>
+    <section id="missing" hidden>
+      <h2>Missing programs</h2>
+      <div id="programs"></div>
+    </section>
+  </main>
+</div>
+<div id="toast" role="status" hidden><span></span><button id="undo">undo</button></div>
+<script src="app.js"></script>
+</body>
+</html>

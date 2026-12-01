@@ -1,0 +1,7 @@
+{
+ "name": "Bearded Gentlemen",
+ "feed": "https://beardedgentlemenmusic.com/category/album-reviews/feed/",
+ "titles": [
+  "{artist} – {album} | {*}"
+ ]
+}

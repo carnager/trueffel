@@ -1,0 +1,9 @@
+{
+ "name": "Echoes and Dust",
+ "feed": "https://echoesanddust.com/category/reviews/feed/",
+ "titles": [
+  "(((O))) Review: {artist} – {album}",
+  "{artist} – {album}"
+ ],
+ "page": true
+}

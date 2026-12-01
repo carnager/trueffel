@@ -1,0 +1,8 @@
+{
+ "name": "Your Last Rites",
+ "feed": "https://yourlastrites.com/category/reviews/feed/",
+ "titles": [
+  "{artist} – {album} Review"
+ ],
+ "delay": 20
+}

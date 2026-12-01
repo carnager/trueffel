@@ -1,0 +1,11 @@
+[Unit]
+Description=trueffel
+
+[Service]
+# e.g. MELODY_SERVER, MELODY_PASSWORD_FILE, TRUEFFEL_ADDR
+EnvironmentFile=-%h/.config/trueffel/env
+ExecStart=%h/.local/bin/trueffel serve
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

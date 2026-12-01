@@ -1,0 +1,8 @@
+{
+ "name": "Treblezine",
+ "feed": "https://www.treblezine.com/category/album-reviews/feed/",
+ "titles": [
+  "{artist} : {album}"
+ ],
+ "page": true
+}

@@ -1,0 +1,9 @@
+{
+ "name": "Angry Metal Guy",
+ "feed": "https://www.angrymetalguy.com/feed/",
+ "titles": [
+  "{artist} – {album} Review"
+ ],
+ "delay": 2,
+ "noAI": true
+}

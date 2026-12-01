@@ -1,0 +1,8 @@
+{
+ "name": "Everything Is Noise",
+ "feed": "https://everythingisnoise.net/category/reviews/feed/",
+ "titles": [
+  "{artist} – “{album}”"
+ ],
+ "delay": 30
+}

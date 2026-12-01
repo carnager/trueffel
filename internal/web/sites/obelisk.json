@@ -1,0 +1,11 @@
+{
+ "name": "The Obelisk",
+ "feed": "https://theobelisk.net/obelisk/category/reviews/feed/",
+ "titles": [
+  "Album Review: {artist}, {album}",
+  "Album Premiere & Review: {artist}, {album}",
+  "Full Album Premiere & Review: {artist}, {album}",
+  "EP Review: {artist}, {album}",
+  "Full EP Premiere & Review: {artist}, {album}"
+ ]
+}

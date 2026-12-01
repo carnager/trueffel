@@ -1,0 +1,9 @@
+/trueffel
+/data/
+*.pdf
+*.db
+*.db-*
+*.db.*
+*.key
+*.password
+.env
