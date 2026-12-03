@@ -38,6 +38,37 @@ The UI is at http://127.0.0.1:8094. There is no login, so only loopback addresse
 allowed. One of the scoring tools, logged in, or Ollama is needed. `pdftohtml` (poppler)
 is used for Ox PDFs, `yt-dlp` for YouTube links.
 
+### Release binaries
+
+Each [release](https://github.com/carnager/trueffel/releases) has static binaries for
+`x86_64` (amd64) and `aarch64` (arm64) Linux, with `trueffel.service`.
+
+### Nix
+
+The flake has the package (`trueffel`, with pdftohtml and yt-dlp), an overlay, and
+modules for NixOS and Home Manager. Pin a release with `github:carnager/trueffel/v0.1.0`:
+
+```nix
+# flake.nix
+inputs.trueffel.url = "github:carnager/trueffel";
+
+# NixOS: a system service as user `trueffel`, at home in /var/lib/trueffel
+imports = [ inputs.trueffel.nixosModules.default ];
+services.trueffel = {
+  enable = true;
+  environment.KARMA_URL = "http://127.0.0.1:5030";
+  environmentFile = "/run/secrets/trueffel.env";   # KARMA_TOKEN=…, other secrets
+};
+
+# or Home Manager: a user service
+imports = [ inputs.trueffel.homeManagerModules.default ];
+services.trueffel.enable = true;
+```
+
+`extraPackages` adds scoring tools such as `pkgs.claude-code` to the service. The Home
+Manager service finds those in your profile and in `~/.local/bin` anyway; the system
+service needs them logged in as its user, so Ollama is the easier choice there.
+
 ### From source
 
 Needs Go 1.27 or newer.
